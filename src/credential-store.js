@@ -110,3 +110,38 @@ export class FileOAuthCredentialStore {
     }
   }
 }
+
+// Keep the credential-store identity stable inside pi-ai while allowing a
+// committed settings change to replace the file/bootstrap configuration used
+// by subsequent operations. Calls already delegated to an older store finish
+// against that store; later calls observe the replacement.
+export class SwitchingOAuthCredentialStore {
+  constructor(store) {
+    this.replace(store)
+  }
+
+  replace(store) {
+    for (const method of ['read', 'list', 'modify', 'delete']) {
+      if (typeof store?.[method] !== 'function') {
+        throw new Error(`OAuth credential store must implement ${method}()`)
+      }
+    }
+    this.store = store
+  }
+
+  read(providerId) {
+    return this.store.read(providerId)
+  }
+
+  list() {
+    return this.store.list()
+  }
+
+  modify(providerId, fn) {
+    return this.store.modify(providerId, fn)
+  }
+
+  delete(providerId) {
+    return this.store.delete(providerId)
+  }
+}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { FileOAuthCredentialStore } from '../src/credential-store.js'
+import { FileOAuthCredentialStore, SwitchingOAuthCredentialStore } from '../src/credential-store.js'
 import { PROVIDER } from '../src/auth.js'
 
 const first = {
@@ -47,4 +47,42 @@ test('FileOAuthCredentialStore persists, rotates, lists, and deletes credentials
   await store.delete(PROVIDER)
   assert.equal(await store.read(PROVIDER), undefined)
   await fs.rm(directory, { recursive: true, force: true })
+})
+
+test('SwitchingOAuthCredentialStore delegates later calls to the replacement', async () => {
+  const calls = []
+  const makeStore = (name) => ({
+    async read(providerId) {
+      calls.push([name, 'read', providerId])
+      return name
+    },
+    async list() {
+      calls.push([name, 'list'])
+      return []
+    },
+    async modify(providerId, fn) {
+      calls.push([name, 'modify', providerId])
+      return fn(undefined)
+    },
+    async delete(providerId) {
+      calls.push([name, 'delete', providerId])
+    },
+  })
+
+  const store = new SwitchingOAuthCredentialStore(makeStore('first'))
+  assert.equal(await store.read(PROVIDER), 'first')
+  store.replace(makeStore('second'))
+  assert.equal(await store.read(PROVIDER), 'second')
+  await store.list()
+  await store.modify(PROVIDER, async () => 'updated')
+  await store.delete(PROVIDER)
+
+  assert.deepEqual(calls, [
+    ['first', 'read', PROVIDER],
+    ['second', 'read', PROVIDER],
+    ['second', 'list'],
+    ['second', 'modify', PROVIDER],
+    ['second', 'delete', PROVIDER],
+  ])
+  assert.throws(() => store.replace({}), /must implement read/)
 })

@@ -10,3 +10,5 @@ All notable changes to this project will be documented here.
 - Persist refreshed OAuth tokens atomically with mode `0600`.
 - Expose pi-ai's OpenAI Codex model catalog, reasoning metadata, streaming, tools, replay, and attachments through `PiAiAdapter`.
 - Ship as a DSH bundle (`dsh.bundle.patch`) so `dsh plugin add` installs and registers the route in one command.
+- Declare the provider in DSH's configurable-provider directory so the Models settings page shows it as active.
+- Register the `llm-chatgpt-oauth` settings namespace and apply non-secret option changes live without replacing the active adapter.

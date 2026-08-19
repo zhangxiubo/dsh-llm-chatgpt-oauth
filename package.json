@@ -9,6 +9,7 @@
     "./adapter": "./src/adapter.js",
     "./auth": "./src/auth.js",
     "./credential-store": "./src/credential-store.js",
+    "./config": "./src/config.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./package.json": "./package.json"
   },
@@ -26,7 +27,7 @@
     "CHANGELOG.md"
   ],
   "scripts": {
-    "check": "node --check src/auth.js && node --check src/credential-store.js && node --check src/adapter.js && node --check src/index.js && node --check bin/auth.js",
+    "check": "node --check src/auth.js && node --check src/config.js && node --check src/credential-store.js && node --check src/adapter.js && node --check src/index.js && node --check bin/auth.js",
     "test": "node --test test/*.test.js",
     "test:live": "RUN_LIVE_CODEX=1 node --test test/live.integration.test.js",
     "prepack": "npm run check && npm test"
@@ -49,14 +50,19 @@
   "engines": {
     "node": ">=22.19.0"
   },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "^3.18.1"
+  },
   "peerDependencies": {
     "@deepseek-ai/dsh-llm": "^0.1.0-rc.7",
     "@deepseek-ai/dsh-llm-pi-ai": "^0.1.0-rc.7",
+    "@deepseek-ai/dsh-settings": "^0.1.0-rc.7",
     "@earendil-works/pi-ai": "^0.82.1"
   },
   "devDependencies": {
     "@deepseek-ai/dsh-llm": "^0.1.0-rc.7",
     "@deepseek-ai/dsh-llm-pi-ai": "^0.1.0-rc.7",
+    "@deepseek-ai/dsh-settings": "^0.1.0-rc.7",
     "@earendil-works/pi-ai": "^0.82.1"
   },
   "publishConfig": {

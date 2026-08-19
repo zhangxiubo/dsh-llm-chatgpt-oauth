@@ -15,6 +15,8 @@ Use a ChatGPT Plus/Pro subscription as a DeepSeek Harness model provider through
 - Private, atomic credential persistence
 - Optional bootstrap from an existing Codex CLI login
 - A dedicated device-code login command
+- An active **OpenAI Codex (ChatGPT)** provider row in DSH's Models settings page
+- Live, settings-backed updates for non-secret connector options
 
 Model availability and usage limits are controlled by the ChatGPT account and may change independently of this connector.
 
@@ -91,17 +93,16 @@ ${CODEX_HOME:-~/.codex}/auth.json
 
 That makes an existing `codex login` immediately usable. Refreshed connector credentials are written to the connector's own file and never overwrite the Codex CLI file.
 
-For independent token lifecycle, use the dedicated login command and disable bootstrap in your profile's `cordis.patch.yml`:
+For independent token lifecycle, use the dedicated login command and disable bootstrap in `${DSH_HOME:-~/.dsh}/settings.yaml`:
 
 ```yaml
-- id: llm-chatgpt-oauth
-  config:
-    bootstrapFromCodexCli: false
+llm-chatgpt-oauth:
+  bootstrapFromCodexCli: false
 ```
 
 ## Select the provider
 
-Use the Models page/model picker, or set a default in `${DSH_HOME:-~/.dsh}/settings.yaml`:
+After the post-install restart, the Models settings page lists **OpenAI Codex (ChatGPT)** as an active provider. Select a concrete model in the composer model picker, or set the default for new agents in `${DSH_HOME:-~/.dsh}/settings.yaml`:
 
 ```yaml
 agent-default-model:
@@ -110,25 +111,26 @@ agent-default-model:
   reasoningEffort: high
 ```
 
-Restart `dsh web` after changing `cordis.patch.yml`. New agents can then select **OpenAI Codex (ChatGPT)**.
+The current DSH Models editor has curated forms only for its built-in DeepSeek and pi-ai settings namespaces. This third-party OAuth row is therefore provider visibility/status; use the login CLI for OAuth and the `llm-chatgpt-oauth:` settings section below for advanced non-secret options.
 
 ## Optional plugin configuration
 
-Override the bundle's row by addressing its id in your profile's `cordis.patch.yml` (a patch replaces the whole `config`, so fields you omit fall back to defaults):
+Set non-secret connector options in `${DSH_HOME:-~/.dsh}/settings.yaml`; valid changes apply live and refresh the Models provider directory:
 
 ```yaml
-- id: llm-chatgpt-oauth
-  config:
-    displayName: OpenAI Codex (ChatGPT)
-    streamIdleTimeoutMs: 300000
-    bootstrapFromCodexCli: true
-    # Optional explicit paths:
-    # codexAuthFile: /path/to/codex/auth.json
-    # credentialFile: /path/to/dsh/oauth.json
-    # Optional provider request headers:
-    # headers:
-    #   X-Custom-Header: value
+llm-chatgpt-oauth:
+  displayName: OpenAI Codex (ChatGPT)
+  streamIdleTimeoutMs: 300000
+  bootstrapFromCodexCli: true
+  # Optional explicit paths:
+  # codexAuthFile: /path/to/codex/auth.json
+  # credentialFile: /path/to/dsh/oauth.json
+  # Optional provider request headers (redacted as secret on settings wires):
+  # headers:
+  #   X-Custom-Header: value
 ```
+
+The same fields may be set as the composition base by targeting `llm-chatgpt-oauth` in the profile's `cordis.patch.yml`; settings values override that base. OAuth access and refresh tokens never enter either file.
 
 To disable the route without uninstalling the package:
 
@@ -139,11 +141,12 @@ To disable the route without uninstalling the package:
 
 ## Architecture
 
-1. The plugin registers one Harness route, `openai-codex`.
+1. The plugin registers one Harness route, `openai-codex`, plus a configurable-provider directory entry addressed by the `llm-chatgpt-oauth` settings namespace.
 2. `CodexOAuthAdapter` subclasses `PiAiAdapter` and builds pi-ai's `Models` collection with an OAuth credential store.
-3. The provider comes from pi-ai's `openaiCodexProvider()` and uses `https://chatgpt.com/backend-api`.
-4. pi-ai resolves and refreshes the OAuth credential, then supplies the access token to its Codex Responses transport.
-5. The inherited `PiAiAdapter` converts Harness messages to pi-ai context and converts streamed pi-ai events back to Harness chunks.
+3. Settings changes replace the profile snapshot and the switching credential-store delegate without replacing the active adapter registration.
+4. The provider comes from pi-ai's `openaiCodexProvider()` and uses `https://chatgpt.com/backend-api`.
+5. pi-ai resolves and refreshes the OAuth credential, then supplies the access token to its Codex Responses transport.
+6. The inherited `PiAiAdapter` converts Harness messages to pi-ai context and converts streamed pi-ai events back to Harness chunks.
 
 No access or refresh token enters DSH settings, model configuration, logs, or the Git repository.
 

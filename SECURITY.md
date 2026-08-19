@@ -11,6 +11,8 @@ The file is written with mode `0600`. Treat it like a password. Never attach it,
 
 The optional Codex CLI bootstrap copies the existing ChatGPT OAuth credential into the connector store. A dedicated device-code login (`dsh-llm-chatgpt-auth login`) is recommended for public deployments because it gives the connector an independently managed OAuth grant.
 
+Custom request headers in the `llm-chatgpt-oauth` settings section are marked secret and redacted from settings wire responses, but the file-backed settings provider stores them in plaintext in `settings.yaml`. Never place OAuth access or refresh tokens there.
+
 ## Reporting a vulnerability
 
 Please report vulnerabilities privately through the repository's GitHub Security Advisory page. Include reproduction steps without credentials or account identifiers.

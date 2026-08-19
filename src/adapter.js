@@ -28,8 +28,8 @@ export function createCodexProfile({
   streamIdleTimeoutMs = 300000,
   headers = {},
 } = {}) {
-  if (!Number.isFinite(streamIdleTimeoutMs) || streamIdleTimeoutMs <= 0) {
-    throw new Error('streamIdleTimeoutMs must be a positive finite number')
+  if (!Number.isFinite(streamIdleTimeoutMs) || streamIdleTimeoutMs <= 0 || streamIdleTimeoutMs > Number.MAX_SAFE_INTEGER) {
+    throw new Error('streamIdleTimeoutMs must be a positive finite number no greater than Number.MAX_SAFE_INTEGER')
   }
   return {
     provider: PROVIDER,
@@ -47,13 +47,25 @@ export function createCodexAdapter({
   displayName,
   streamIdleTimeoutMs,
   headers,
+  profiles: profilesSource,
 } = {}) {
   if (!credentials) throw new Error('createCodexAdapter requires a credential store')
-  const profile = createCodexProfile({ displayName, streamIdleTimeoutMs, headers })
-  const profiles = new Map([[PROVIDER, profile]])
+
+  let profiles
+  if (profilesSource === undefined) {
+    const profile = createCodexProfile({ displayName, streamIdleTimeoutMs, headers })
+    const fixed = new Map([[PROVIDER, profile]])
+    profiles = () => fixed
+  } else {
+    if (typeof profilesSource !== 'function') {
+      throw new Error('createCodexAdapter profiles must be a function when supplied')
+    }
+    profiles = profilesSource
+  }
+
   return new CodexOAuthAdapter(
     {
-      profiles: () => profiles,
+      profiles,
       resolveApiKey: async () => undefined,
       ...(resolveAttachments ? { resolveAttachments } : {}),
     },

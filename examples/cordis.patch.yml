@@ -1,6 +1,6 @@
-# Optional: override the connector row's config in your profile's
-# cordis.patch.yml. A patch replaces the row's whole `config`; fields you omit
-# fall back to the plugin's defaults.
+# Optional composition-base override. Prefer the `llm-chatgpt-oauth:` section
+# in settings.yaml for live user changes. A patch replaces the row's whole
+# `config`; settings values then layer over this base.
 - id: llm-chatgpt-oauth
   config:
     # Default true: bootstrap from CODEX_HOME/auth.json when no dedicated

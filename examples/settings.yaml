@@ -1,3 +1,9 @@
+# Optional non-secret connector settings. Changes apply live.
+llm-chatgpt-oauth:
+  displayName: OpenAI Codex (ChatGPT)
+  streamIdleTimeoutMs: 300000
+  bootstrapFromCodexCli: true
+
 # Optional: make the ChatGPT OAuth route the default for new agents.
 agent-default-model:
   provider: openai-codex
