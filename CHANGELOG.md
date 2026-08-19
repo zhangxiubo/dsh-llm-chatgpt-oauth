@@ -11,4 +11,8 @@ All notable changes to this project will be documented here.
 - Expose pi-ai's OpenAI Codex model catalog, reasoning metadata, streaming, tools, replay, and attachments through `PiAiAdapter`.
 - Ship as a DSH bundle (`dsh.bundle.patch`) so `dsh plugin add` installs and registers the route in one command.
 - Declare the provider in DSH's configurable-provider directory so the Models settings page shows it as active.
-- Register the `llm-chatgpt-oauth` settings namespace and apply non-secret option changes live without replacing the active adapter.
+- Register the `llm-chatgpt-oauth` settings namespace and apply connector option changes live without replacing the active adapter.
+- Refresh adapter metadata atomically on live settings changes and roll back refused registry updates.
+- Serialize credential operations across settings-driven backing-store swaps and durably persist strict, sanitized OAuth records.
+- Validate custom HTTP headers and contain CLI failures without rendering upstream stacks.
+- Pin and runtime-guard the private adapter seam against exact tested Harness/pi-ai versions, and enforce source coverage in CI.

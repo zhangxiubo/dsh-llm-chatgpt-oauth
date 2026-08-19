@@ -37,6 +37,9 @@ test('connector config validates display, timeout, paths, bootstrap, and headers
   assert.throws(() => resolveConnectorConfig({ bootstrapFromCodexCli: 'yes' }), /bootstrapFromCodexCli/)
   assert.throws(() => resolveConnectorConfig({ credentialFile: '' }), /credentialFile/)
   assert.throws(() => resolveConnectorConfig({ headers: { Good: 1 } }), /headers/)
+  assert.throws(() => resolveConnectorConfig({ headers: { 'Bad Header': 'value' } }), /invalid HTTP header/)
+  assert.throws(() => resolveConnectorConfig({ headers: { Good: 'line\r\nbreak' } }), /invalid HTTP header/)
+  assert.throws(() => resolveConnectorConfig({ headers: { Authorization: 'Bearer secret' } }), /reserved HTTP header/)
 })
 
 test('settings-wire redaction removes custom header values', () => {

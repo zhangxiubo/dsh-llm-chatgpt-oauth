@@ -60,7 +60,7 @@ export function apply(ctx, config = {}) {
   })
 
   const directory = ctx.llm.registerConfigurableProviders([directoryEntry(resolved)])
-  ctx.llm.registerAdapter([PROVIDER], adapter)
+  const registration = ctx.llm.registerAdapter([PROVIDER], adapter)
 
   installSettingsSection(ctx, SETTINGS_NAMESPACE, Config, config, {
     validate: resolveConnectorConfig,
@@ -71,13 +71,42 @@ export function apply(ctx, config = {}) {
       const next = resolveConnectorConfig(current())
       if (deepEqualJson(next, resolved)) return
 
-      // The profile Map identity invalidates CodexOAuthAdapter.current(); the
-      // stable switching store lets in-flight operations finish while later
-      // credential reads use the newly committed paths/bootstrap policy.
-      credentials.replace(credentialStoreOf(next))
-      profiles = profilesOf(next)
-      directory.replace([directoryEntry(next)])
-      resolved = next
+      // Build everything before mutating the live adapter. The profile Map
+      // identity invalidates CodexOAuthAdapter.current(), while registration
+      // replacement refreshes the LLM registry's captured provider metadata.
+      const nextProfiles = profilesOf(next)
+      const nextCredentialStore = credentialStoreOf(next)
+      const previousProfiles = profiles
+      const previousCredentialStore = credentials.replace(nextCredentialStore)
+      profiles = nextProfiles
+
+      try {
+        registration.replace([PROVIDER])
+        directory.replace([directoryEntry(next)])
+        resolved = next
+      } catch (error) {
+        profiles = previousProfiles
+        credentials.replace(previousCredentialStore)
+
+        const rollbackErrors = []
+        try {
+          registration.replace([PROVIDER])
+        } catch (rollbackError) {
+          rollbackErrors.push(rollbackError)
+        }
+        try {
+          directory.replace([directoryEntry(resolved)])
+        } catch (rollbackError) {
+          rollbackErrors.push(rollbackError)
+        }
+
+        ctx.logger.error('llm-chatgpt-oauth: keeping the previous configuration after a refused update')
+        ctx.logger.error(error)
+        for (const rollbackError of rollbackErrors) {
+          ctx.logger.error('llm-chatgpt-oauth: failed to restore registration metadata after the refused update')
+          ctx.logger.error(rollbackError)
+        }
+      }
     },
   })
 }

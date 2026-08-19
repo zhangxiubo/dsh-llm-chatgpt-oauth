@@ -8,7 +8,11 @@ test('live ChatGPT OAuth stream', { skip: !enabled }, async () => {
   const registrations = []
   apply({
     get: () => undefined,
+    inject() {},
     llm: {
+      registerConfigurableProviders() {
+        return { replace() {} }
+      },
       registerAdapter(routes, adapter) {
         registrations.push({ routes, adapter })
         return { replace() {} }

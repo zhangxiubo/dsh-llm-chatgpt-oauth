@@ -20,6 +20,7 @@ export class FileOAuthCredentialStore {
     this.credentialFile = credentialFile
     this.codexAuthFile = codexAuthFile
     this.bootstrapFromCodexCli = bootstrapFromCodexCli
+    this.protectDirectory = credentialFile === defaultCredentialFile()
     this.chain = Promise.resolve()
   }
 
@@ -60,8 +61,10 @@ export class FileOAuthCredentialStore {
         current = await loadCodexCliCredential({ authFile: this.codexAuthFile })
       }
       const next = await fn(current)
-      if (next !== undefined) await this.save(next)
-      return next ?? current
+      if (next === undefined) return current
+      const validated = validateOAuthCredential(next)
+      await this.save(validated)
+      return validated
     })
   }
 
@@ -97,12 +100,29 @@ export class FileOAuthCredentialStore {
     const directory = path.dirname(this.credentialFile)
     const temporary = `${this.credentialFile}.${process.pid}.${randomUUID()}.tmp`
     await fs.mkdir(directory, { recursive: true, mode: 0o700 })
+    const directoryInfo = await fs.lstat(directory)
+    if (!directoryInfo.isDirectory()) {
+      throw new Error(`OAuth credential directory is not a real directory: ${directory}`)
+    }
+    // Repair the package-owned default directory, but never chmod an arbitrary
+    // administrator-supplied credentialFile parent.
+    if (this.protectDirectory) await fs.chmod(directory, 0o700)
+
+    let handle
     try {
-      await fs.writeFile(temporary, `${JSON.stringify(value)}\n`, { flag: 'wx', mode: 0o600 })
-      await fs.chmod(temporary, 0o600)
+      handle = await fs.open(temporary, 'wx', 0o600)
+      await handle.writeFile(`${JSON.stringify(value)}\n`, 'utf8')
+      await handle.chmod(0o600)
+      await handle.sync()
+      await handle.close()
+      handle = undefined
+      // rename preserves the temporary file's 0600 mode and atomically swaps
+      // the complete credential into place without following a target symlink.
       await fs.rename(temporary, this.credentialFile)
-      await fs.chmod(this.credentialFile, 0o600)
     } catch (error) {
+      try {
+        await handle?.close()
+      } catch {}
       try {
         await fs.unlink(temporary)
       } catch {}
@@ -111,12 +131,13 @@ export class FileOAuthCredentialStore {
   }
 }
 
-// Keep the credential-store identity stable inside pi-ai while allowing a
-// committed settings change to replace the file/bootstrap configuration used
-// by subsequent operations. Calls already delegated to an older store finish
-// against that store; later calls observe the replacement.
+// Keep one credential-store identity and one process-local serialization chain
+// inside pi-ai while allowing committed settings to select a new backing store.
+// Calls made before a replacement finish against the old store; later calls use
+// the new store, but they cannot overlap an earlier refresh/write.
 export class SwitchingOAuthCredentialStore {
   constructor(store) {
+    this.chain = Promise.resolve()
     this.replace(store)
   }
 
@@ -126,22 +147,34 @@ export class SwitchingOAuthCredentialStore {
         throw new Error(`OAuth credential store must implement ${method}()`)
       }
     }
+    const previous = this.store
     this.store = store
+    return previous
+  }
+
+  enqueue(store, task) {
+    const previous = this.chain
+    const next = (async () => {
+      await previous.catch(() => {})
+      return task(store)
+    })()
+    this.chain = next.catch(() => {})
+    return next
   }
 
   read(providerId) {
-    return this.store.read(providerId)
+    return this.enqueue(this.store, (store) => store.read(providerId))
   }
 
   list() {
-    return this.store.list()
+    return this.enqueue(this.store, (store) => store.list())
   }
 
   modify(providerId, fn) {
-    return this.store.modify(providerId, fn)
+    return this.enqueue(this.store, (store) => store.modify(providerId, fn))
   }
 
   delete(providerId) {
-    return this.store.delete(providerId)
+    return this.enqueue(this.store, (store) => store.delete(providerId))
   }
 }

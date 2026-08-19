@@ -3,6 +3,10 @@ import { createModels } from '@earendil-works/pi-ai'
 import { openaiCodexProvider } from '@earendil-works/pi-ai/providers/openai-codex'
 import { PROVIDER } from './auth.js'
 
+if (typeof PiAiAdapter.prototype.current !== 'function') {
+  throw new Error('Incompatible @deepseek-ai/dsh-llm-pi-ai: PiAiAdapter.current() is unavailable')
+}
+
 // PiAiAdapter intentionally creates a store-less Models collection. The
 // openai-codex provider is OAuth-only, so this narrow subclass replaces the
 // private-by-convention current() construction while reusing all of the

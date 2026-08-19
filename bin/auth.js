@@ -14,30 +14,63 @@ function usage() {
 `)
 }
 
-const command = process.argv[2] ?? 'status'
-const store = new FileOAuthCredentialStore({ bootstrapFromCodexCli: false })
+function errorMessage(error) {
+  if (error instanceof Error && error.message.length > 0) return error.message
+  return 'Unknown authentication error'
+}
 
-if (command === 'status') {
-  const credential = await store.read(PROVIDER)
-  if (!credential) {
-    console.log(`No dedicated connector credential at ${store.credentialFile}`)
-    process.exitCode = 1
-  } else {
+async function main(argv = process.argv.slice(2)) {
+  const [command = 'status', ...extra] = argv
+  if (command === '--help' || command === '-h' || command === 'help') {
+    usage()
+    return
+  }
+  if (extra.length > 0 || !['login', 'status', 'logout'].includes(command)) {
+    if (!['login', 'status', 'logout'].includes(command)) {
+      console.error(`Unknown command: ${command}`)
+    } else {
+      console.error(`Unexpected argument: ${extra[0]}`)
+    }
+    usage()
+    process.exitCode = 2
+    return
+  }
+
+  const store = new FileOAuthCredentialStore({ bootstrapFromCodexCli: false })
+  if (command === 'status') {
+    const credential = await store.read(PROVIDER)
+    if (!credential) {
+      console.log(`No dedicated connector credential at ${store.credentialFile}`)
+      process.exitCode = 1
+      return
+    }
+
     const expires = new Date(credential.expires)
-    console.log(`Dedicated ChatGPT OAuth credential: present`)
+    console.log('Dedicated ChatGPT OAuth credential: present')
     console.log(`Expires: ${expires.toISOString()}${expires.getTime() <= Date.now() ? ' (refreshes on next request)' : ''}`)
     console.log(`Path: ${store.credentialFile}`)
+    return
   }
-} else if (command === 'logout') {
-  await store.delete(PROVIDER)
-  console.log(`Deleted connector credential at ${store.credentialFile}`)
-} else if (command === 'login') {
+
+  if (command === 'logout') {
+    await store.delete(PROVIDER)
+    console.log(`Deleted connector credential at ${store.credentialFile}`)
+    return
+  }
+
   const controller = new AbortController()
-  process.once('SIGINT', () => controller.abort())
+  let cancelledExitCode = 130
+  const cancelWith = (exitCode) => {
+    cancelledExitCode = exitCode
+    controller.abort()
+  }
+  const onSigint = () => cancelWith(130)
+  const onSigterm = () => cancelWith(143)
+  process.once('SIGINT', onSigint)
+  process.once('SIGTERM', onSigterm)
 
   const models = createModels({ credentials: store })
   models.setProvider(openaiCodexProvider())
-
   const interaction = {
     signal: controller.signal,
     async prompt(request) {
@@ -63,14 +96,20 @@ if (command === 'status') {
     await models.login(PROVIDER, 'oauth', interaction)
     console.log(`Login complete. Credential saved to ${store.credentialFile}`)
   } catch (error) {
-    if (controller.signal.aborted) {
-      console.error('Login cancelled')
-      process.exitCode = 130
-    } else {
-      throw error
-    }
+    if (!controller.signal.aborted) throw error
+    console.error('Login cancelled')
+    process.exitCode = cancelledExitCode
+  } finally {
+    process.removeListener('SIGINT', onSigint)
+    process.removeListener('SIGTERM', onSigterm)
   }
-} else {
-  usage()
-  process.exitCode = 2
+}
+
+try {
+  await main()
+} catch (error) {
+  // Avoid Node's uncaught-exception stack/cause rendering: upstream failures
+  // may carry token-adjacent request context even though this CLI never logs it.
+  console.error(`Authentication failed: ${errorMessage(error)}`)
+  process.exitCode = 1
 }

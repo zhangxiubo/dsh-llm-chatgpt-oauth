@@ -5,6 +5,14 @@ import { Buffer } from 'node:buffer'
 
 export const PROVIDER = 'openai-codex'
 
+const MAX_DATE_MS = 8_640_000_000_000_000
+const MAX_JWT_EXP_SECONDS = Math.floor(MAX_DATE_MS / 1000)
+
+/**
+ * Decode an unverified JWT payload for expiry/account metadata extraction.
+ * This does not authenticate the token; the bearer token itself still goes to
+ * OpenAI, which performs the authoritative signature and grant validation.
+ */
 export function decodeJwtPayload(token) {
   if (typeof token !== 'string') return undefined
   const parts = token.split('.')
@@ -23,7 +31,11 @@ export function credentialFromCodexAuth(auth) {
   }
 
   const payload = decodeJwtPayload(tokens.access_token)
-  if (!Number.isFinite(payload?.exp)) {
+  if (
+    !Number.isSafeInteger(payload?.exp) ||
+    payload.exp <= 0 ||
+    payload.exp > MAX_JWT_EXP_SECONDS
+  ) {
     throw new Error('Codex ChatGPT access token has no usable expiration claim')
   }
 
@@ -43,17 +55,31 @@ export function validateOAuthCredential(value) {
   if (
     value?.type !== 'oauth' ||
     typeof value.access !== 'string' ||
-    value.access.length === 0 ||
+    value.access.trim().length === 0 ||
     typeof value.refresh !== 'string' ||
-    value.refresh.length === 0 ||
-    !Number.isFinite(value.expires)
+    value.refresh.trim().length === 0 ||
+    !Number.isSafeInteger(value.expires) ||
+    value.expires <= 0 ||
+    value.expires > MAX_DATE_MS
   ) {
     throw new Error('Invalid OpenAI Codex OAuth credential')
   }
-  if (value.accountId !== undefined && typeof value.accountId !== 'string') {
+  if (
+    value.accountId !== undefined &&
+    (typeof value.accountId !== 'string' || value.accountId.trim().length === 0)
+  ) {
     throw new Error('Invalid OpenAI Codex OAuth account id')
   }
-  return value
+
+  // Return only the pi-ai OAuth shape so untrusted file fields cannot ride
+  // through a refresh and be persisted again.
+  return {
+    type: 'oauth',
+    access: value.access,
+    refresh: value.refresh,
+    expires: value.expires,
+    ...(value.accountId === undefined ? {} : { accountId: value.accountId }),
+  }
 }
 
 export function defaultCodexAuthFile({ env = process.env, home = os.homedir() } = {}) {

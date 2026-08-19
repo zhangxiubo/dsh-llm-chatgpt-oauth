@@ -1,9 +1,21 @@
+import { validateHeaderName, validateHeaderValue } from 'node:http'
 import z from '@deepseek-ai/schemastery'
 import { settingsNamespace } from '@deepseek-ai/dsh-settings'
 
 export const SETTINGS_NAMESPACE = settingsNamespace('llm-chatgpt-oauth')
 export const DEFAULT_DISPLAY_NAME = 'OpenAI Codex (ChatGPT)'
 export const DEFAULT_STREAM_IDLE_TIMEOUT_MS = 300000
+
+const RESERVED_HEADERS = new Set([
+  'authorization',
+  'connection',
+  'content-length',
+  'cookie',
+  'host',
+  'proxy-authorization',
+  'transfer-encoding',
+  'upgrade',
+])
 
 export const Config = z.object({
   displayName: z.string().default(DEFAULT_DISPLAY_NAME),
@@ -50,6 +62,15 @@ export function resolveConnectorConfig(value = {}) {
   for (const [key, headerValue] of Object.entries(headers)) {
     if (key.length === 0 || typeof headerValue !== 'string') {
       throw new Error('headers must be a string dictionary with non-empty keys')
+    }
+    try {
+      validateHeaderName(key)
+      validateHeaderValue(key, headerValue)
+    } catch (error) {
+      throw new Error(`headers contains an invalid HTTP header named ${JSON.stringify(key)}`, { cause: error })
+    }
+    if (RESERVED_HEADERS.has(key.toLowerCase())) {
+      throw new Error(`headers cannot override reserved HTTP header ${JSON.stringify(key)}`)
     }
   }
 

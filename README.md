@@ -3,6 +3,8 @@
 Use a ChatGPT Plus/Pro subscription as a DeepSeek Harness model provider through pi-ai's `openai-codex` OAuth route—without an OpenAI API key.
 
 > This package registers the **OpenAI Codex** model catalog exposed through ChatGPT OAuth. It does not turn the public `api.openai.com` route into subscription access, and it does not scrape browser sessions.
+>
+> This is an independent community project, not an official OpenAI, DeepSeek, or pi-ai package. OpenAI, ChatGPT, and Codex are trademarks of their respective owners.
 
 ## What it provides
 
@@ -16,7 +18,7 @@ Use a ChatGPT Plus/Pro subscription as a DeepSeek Harness model provider through
 - Optional bootstrap from an existing Codex CLI login
 - A dedicated device-code login command
 - An active **OpenAI Codex (ChatGPT)** provider row in DSH's Models settings page
-- Live, settings-backed updates for non-secret connector options
+- Live, settings-backed updates for operational options; custom headers are redacted on settings wires
 
 Model availability and usage limits are controlled by the ChatGPT account and may change independently of this connector.
 
@@ -25,10 +27,10 @@ Model availability and usage limits are controlled by the ChatGPT account and ma
 - Node.js `>=22.19.0`
 - `pnpm` on `PATH` (used by `dsh plugin add`)
 - DeepSeek Harness compatible with `@deepseek-ai/dsh-llm-pi-ai@0.1.0-rc.7`
-- `@earendil-works/pi-ai@0.82.x`
+- `@earendil-works/pi-ai@0.82.1`
 - A ChatGPT account with access to OpenAI Codex models
 
-The connector intentionally extends a private-by-convention `PiAiAdapter.current()` construction seam so it can inject pi-ai's OAuth credential store. Compatibility is therefore pinned more tightly than a normal Cordis plugin; test before upgrading Harness or pi-ai.
+The connector intentionally extends a private-by-convention `PiAiAdapter.current()` construction seam so it can inject pi-ai's OAuth credential store. Its Harness and pi-ai peer versions are therefore pinned exactly; upgrade those pins only after the full suite and opt-in live test pass against the new versions.
 
 ## Install & wire (one command)
 
@@ -43,7 +45,7 @@ That runs `pnpm add dsh-llm-chatgpt-oauth` inside the profile directory and, bec
 Git/GitHub installs use the same command:
 
 ```bash
-dsh plugin --profile web add github:you/dsh-llm-chatgpt-oauth
+dsh plugin --profile web add github:OWNER/dsh-llm-chatgpt-oauth
 ```
 
 ### Manual fallback
@@ -111,11 +113,11 @@ agent-default-model:
   reasoningEffort: high
 ```
 
-The current DSH Models editor has curated forms only for its built-in DeepSeek and pi-ai settings namespaces. This third-party OAuth row is therefore provider visibility/status; use the login CLI for OAuth and the `llm-chatgpt-oauth:` settings section below for advanced non-secret options.
+The current DSH Models editor has curated forms only for its built-in DeepSeek and pi-ai settings namespaces. This third-party OAuth row is therefore provider visibility/status; use the login CLI for OAuth and the `llm-chatgpt-oauth:` settings section below for advanced connector options.
 
 ## Optional plugin configuration
 
-Set non-secret connector options in `${DSH_HOME:-~/.dsh}/settings.yaml`; valid changes apply live and refresh the Models provider directory:
+Set connector options in `${DSH_HOME:-~/.dsh}/settings.yaml`; valid changes apply live and refresh both the adapter metadata and Models provider directory:
 
 ```yaml
 llm-chatgpt-oauth:
@@ -130,7 +132,7 @@ llm-chatgpt-oauth:
   #   X-Custom-Header: value
 ```
 
-The same fields may be set as the composition base by targeting `llm-chatgpt-oauth` in the profile's `cordis.patch.yml`; settings values override that base. OAuth access and refresh tokens never enter either file.
+The same fields may be set as the composition base by targeting `llm-chatgpt-oauth` in the profile's `cordis.patch.yml`; settings values override that base. OAuth access and refresh tokens never enter either file. Custom headers are validated, redacted from settings wire responses, and cannot override authorization, cookie, proxy-authorization, or HTTP transport headers.
 
 To disable the route without uninstalling the package:
 
@@ -148,14 +150,13 @@ To disable the route without uninstalling the package:
 5. pi-ai resolves and refreshes the OAuth credential, then supplies the access token to its Codex Responses transport.
 6. The inherited `PiAiAdapter` converts Harness messages to pi-ai context and converts streamed pi-ai events back to Harness chunks.
 
-No access or refresh token enters DSH settings, model configuration, logs, or the Git repository.
+The connector does not place access or refresh tokens in DSH settings, model configuration, logs, or the Git repository.
 
 ## Development
 
 ```bash
 npm install
-npm run check
-npm test
+npm run verify
 ```
 
 The ordinary test suite never contacts OpenAI and does not require credentials.
@@ -182,14 +183,7 @@ npm pack --dry-run
 
 The unscoped npm name `dsh-llm-codex` is already owned by another package. This repository therefore uses the currently available name `dsh-llm-chatgpt-oauth`.
 
-Before the first release, add your GitHub repository URL and author metadata to `package.json`, then:
-
-```bash
-git tag v0.1.0
-git push origin main --tags
-npm login
-npm publish
-```
+Before the first release, add the canonical GitHub `repository`, `homepage`, and `bugs` URLs to `package.json`, replace `OWNER` in the GitHub install example, and configure the Git remote. Then follow [RELEASING.md](RELEASING.md).
 
 ## Security and limitations
 

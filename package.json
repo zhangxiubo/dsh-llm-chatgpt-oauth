@@ -14,7 +14,7 @@
     "./package.json": "./package.json"
   },
   "bin": {
-    "dsh-llm-chatgpt-auth": "./bin/auth.js"
+    "dsh-llm-chatgpt-auth": "bin/auth.js"
   },
   "files": [
     "src",
@@ -22,6 +22,7 @@
     "cordis.patch.yml",
     "examples",
     "README.md",
+    "RELEASING.md",
     "LICENSE",
     "SECURITY.md",
     "CHANGELOG.md"
@@ -29,8 +30,10 @@
   "scripts": {
     "check": "node --check src/auth.js && node --check src/config.js && node --check src/credential-store.js && node --check src/adapter.js && node --check src/index.js && node --check bin/auth.js",
     "test": "node --test test/*.test.js",
+    "test:coverage": "node --experimental-test-coverage --test --test-coverage-include=\"src/*.js\" --test-coverage-lines=90 --test-coverage-branches=75 --test-coverage-functions=85 test/*.test.js",
     "test:live": "RUN_LIVE_CODEX=1 node --test test/live.integration.test.js",
-    "prepack": "npm run check && npm test"
+    "verify": "npm run check && npm run test:coverage",
+    "prepack": "npm run verify"
   },
   "keywords": [
     "deepseek-harness",
@@ -42,6 +45,7 @@
     "llm"
   ],
   "license": "MIT",
+  "author": "Xiubo Zhang <zhangxiubo@gmail.com>",
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
@@ -54,16 +58,18 @@
     "@deepseek-ai/schemastery": "^3.18.1"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-llm": "^0.1.0-rc.7",
-    "@deepseek-ai/dsh-llm-pi-ai": "^0.1.0-rc.7",
-    "@deepseek-ai/dsh-settings": "^0.1.0-rc.7",
-    "@earendil-works/pi-ai": "^0.82.1"
+    "@deepseek-ai/cordis": "^4.0.1",
+    "@deepseek-ai/dsh-llm": "0.1.0-rc.7",
+    "@deepseek-ai/dsh-llm-pi-ai": "0.1.0-rc.7",
+    "@deepseek-ai/dsh-settings": "0.1.0-rc.7",
+    "@earendil-works/pi-ai": "0.82.1"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-llm": "^0.1.0-rc.7",
-    "@deepseek-ai/dsh-llm-pi-ai": "^0.1.0-rc.7",
-    "@deepseek-ai/dsh-settings": "^0.1.0-rc.7",
-    "@earendil-works/pi-ai": "^0.82.1"
+    "@deepseek-ai/cordis": "^4.0.1",
+    "@deepseek-ai/dsh-llm": "0.1.0-rc.7",
+    "@deepseek-ai/dsh-llm-pi-ai": "0.1.0-rc.7",
+    "@deepseek-ai/dsh-settings": "0.1.0-rc.7",
+    "@earendil-works/pi-ai": "0.82.1"
   },
   "publishConfig": {
     "access": "public"
