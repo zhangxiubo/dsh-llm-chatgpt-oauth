@@ -34,19 +34,21 @@ The connector intentionally extends a private-by-convention `PiAiAdapter.current
 
 ## Install & wire (one command)
 
-The connector is a DSH **bundle**, so `dsh plugin add` installs it *and* registers it in the profile's bundle stack automatically:
+Install a tagged GitHub release (replace `OWNER` with the repository owner):
 
 ```bash
-dsh plugin --profile web add dsh-llm-chatgpt-oauth
+dsh plugin --profile web add 'github:OWNER/dsh-llm-chatgpt-oauth#v0.1.0'
 ```
 
-That runs `pnpm add dsh-llm-chatgpt-oauth` inside the profile directory and, because the package declares `dsh.bundle.patch`, appends it to `dsh.profile.bundles` — no `cordis.patch.yml` edit. Restart `dsh web` afterwards.
+The connector is a DSH **bundle**, so this command installs the Git dependency and appends its declared `dsh.bundle.patch` to the profile's bundle stack—no manual `cordis.patch.yml` edit. Restart `dsh web` afterwards.
 
-Git/GitHub installs use the same command:
+To test the latest `main` branch instead of a release tag:
 
 ```bash
 dsh plugin --profile web add github:OWNER/dsh-llm-chatgpt-oauth
 ```
+
+The package is marked `private` and includes a failing `prepublishOnly` guard to prevent accidental npm-registry publication; GitHub tags are the supported distribution channel.
 
 ### Manual fallback
 
@@ -173,17 +175,17 @@ Choose another model with:
 RUN_LIVE_CODEX=1 CODEX_MODEL=gpt-5.5 npm run test:live
 ```
 
-Inspect the npm artifact before publishing:
+Inspect the package payload before creating a GitHub release:
 
 ```bash
 npm pack --dry-run
 ```
 
-## Publishing
+## GitHub releases
 
-The unscoped npm name `dsh-llm-codex` is already owned by another package. This repository therefore uses the currently available name `dsh-llm-chatgpt-oauth`.
+This project is distributed directly from GitHub rather than the npm registry. `package.json` is intentionally marked `private` and carries a registry-publication denial hook; its package name still identifies the Cordis module when pnpm installs the Git dependency.
 
-Before the first release, add the canonical GitHub `repository`, `homepage`, and `bugs` URLs to `package.json`, replace `OWNER` in the GitHub install example, and configure the Git remote. Then follow [RELEASING.md](RELEASING.md).
+Before the first release, add the canonical GitHub `repository`, `homepage`, and `bugs` URLs to `package.json`, replace `OWNER` in the install examples, and configure the Git remote. Then follow [RELEASING.md](RELEASING.md).
 
 ## Security and limitations
 
