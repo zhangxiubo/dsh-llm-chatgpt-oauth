@@ -21,22 +21,32 @@ Model availability and usage limits are controlled by the ChatGPT account and ma
 ## Requirements
 
 - Node.js `>=22.19.0`
+- `pnpm` on `PATH` (used by `dsh plugin add`)
 - DeepSeek Harness compatible with `@deepseek-ai/dsh-llm-pi-ai@0.1.0-rc.7`
 - `@earendil-works/pi-ai@0.82.x`
 - A ChatGPT account with access to OpenAI Codex models
 
 The connector intentionally extends a private-by-convention `PiAiAdapter.current()` construction seam so it can inject pi-ai's OAuth credential store. Compatibility is therefore pinned more tightly than a normal Cordis plugin; test before upgrading Harness or pi-ai.
 
-## Install
+## Install & wire (one command)
 
-Install the package where your DSH profile's Cordis loader can resolve Node packages. For a typical user profile:
+The connector is a DSH **bundle**, so `dsh plugin add` installs it *and* registers it in the profile's bundle stack automatically:
 
 ```bash
-cd "${DSH_HOME:-$HOME/.dsh}/profiles/web"
-npm install dsh-llm-chatgpt-oauth
+dsh plugin --profile web add dsh-llm-chatgpt-oauth
 ```
 
-Add the connector to that profile's `cordis.patch.yml`:
+That runs `pnpm add dsh-llm-chatgpt-oauth` inside the profile directory and, because the package declares `dsh.bundle.patch`, appends it to `dsh.profile.bundles` — no `cordis.patch.yml` edit. Restart `dsh web` afterwards.
+
+Git/GitHub installs use the same command:
+
+```bash
+dsh plugin --profile web add github:you/dsh-llm-chatgpt-oauth
+```
+
+### Manual fallback
+
+If you manage the profile yourself, install the package where the profile's Cordis loader resolves Node packages, then add one row to `${DSH_HOME:-$HOME/.dsh}/profiles/web/cordis.patch.yml`:
 
 ```yaml
 - insert:
@@ -44,7 +54,7 @@ Add the connector to that profile's `cordis.patch.yml`:
       name: dsh-llm-chatgpt-oauth
 ```
 
-If your deployment uses a shared profile module directory, installing or linking the package there is also valid. The important requirement is that `import('dsh-llm-chatgpt-oauth')` resolves from the profile composition.
+The important requirement is that `import('dsh-llm-chatgpt-oauth')` resolves from the profile composition.
 
 ## Authenticate
 
@@ -81,14 +91,12 @@ ${CODEX_HOME:-~/.codex}/auth.json
 
 That makes an existing `codex login` immediately usable. Refreshed connector credentials are written to the connector's own file and never overwrite the Codex CLI file.
 
-For independent token lifecycle, use the dedicated login command and disable bootstrap:
+For independent token lifecycle, use the dedicated login command and disable bootstrap in your profile's `cordis.patch.yml`:
 
 ```yaml
-- insert:
-    - id: llm-chatgpt-oauth
-      name: dsh-llm-chatgpt-oauth
-      config:
-        bootstrapFromCodexCli: false
+- id: llm-chatgpt-oauth
+  config:
+    bootstrapFromCodexCli: false
 ```
 
 ## Select the provider
@@ -106,20 +114,27 @@ Restart `dsh web` after changing `cordis.patch.yml`. New agents can then select 
 
 ## Optional plugin configuration
 
+Override the bundle's row by addressing its id in your profile's `cordis.patch.yml` (a patch replaces the whole `config`, so fields you omit fall back to defaults):
+
 ```yaml
-- insert:
-    - id: llm-chatgpt-oauth
-      name: dsh-llm-chatgpt-oauth
-      config:
-        displayName: OpenAI Codex (ChatGPT)
-        streamIdleTimeoutMs: 300000
-        bootstrapFromCodexCli: true
-        # Optional explicit paths:
-        # codexAuthFile: /path/to/codex/auth.json
-        # credentialFile: /path/to/dsh/oauth.json
-        # Optional provider request headers:
-        # headers:
-        #   X-Custom-Header: value
+- id: llm-chatgpt-oauth
+  config:
+    displayName: OpenAI Codex (ChatGPT)
+    streamIdleTimeoutMs: 300000
+    bootstrapFromCodexCli: true
+    # Optional explicit paths:
+    # codexAuthFile: /path/to/codex/auth.json
+    # credentialFile: /path/to/dsh/oauth.json
+    # Optional provider request headers:
+    # headers:
+    #   X-Custom-Header: value
+```
+
+To disable the route without uninstalling the package:
+
+```yaml
+- id: llm-chatgpt-oauth
+  disabled: true
 ```
 
 ## Architecture

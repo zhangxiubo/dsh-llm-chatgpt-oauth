@@ -9,6 +9,7 @@
     "./adapter": "./src/adapter.js",
     "./auth": "./src/auth.js",
     "./credential-store": "./src/credential-store.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
     "./package.json": "./package.json"
   },
   "bin": {
@@ -17,6 +18,7 @@
   "files": [
     "src",
     "bin",
+    "cordis.patch.yml",
     "examples",
     "README.md",
     "LICENSE",
@@ -39,6 +41,11 @@
     "llm"
   ],
   "license": "MIT",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
   "engines": {
     "node": ">=22.19.0"
   },

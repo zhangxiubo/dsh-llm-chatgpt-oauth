@@ -1,0 +1,8 @@
+# dsh-llm-chatgpt-oauth bundle patch — one insert over the empty profile
+# root. `dsh plugin add dsh-llm-chatgpt-oauth` auto-applies this because the
+# package declares `dsh.bundle.patch`; no manual cordis.patch.yml edit is
+# needed. Override the row's config by addressing `llm-chatgpt-oauth` in the
+# profile's own cordis.patch.yml (a patch replaces the whole config).
+- insert:
+    - id: llm-chatgpt-oauth
+      name: dsh-llm-chatgpt-oauth

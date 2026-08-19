@@ -1,8 +1,14 @@
-# Add this row to your profile's cordis.patch.yml.
-- insert:
-    - id: llm-chatgpt-oauth
-      name: dsh-llm-chatgpt-oauth
-      config:
-        # When true (default), bootstrap from CODEX_HOME/auth.json if no
-        # dedicated connector credential exists.
-        bootstrapFromCodexCli: true
+# Optional: override the connector row's config in your profile's
+# cordis.patch.yml. A patch replaces the row's whole `config`; fields you omit
+# fall back to the plugin's defaults.
+- id: llm-chatgpt-oauth
+  config:
+    # Default true: bootstrap from CODEX_HOME/auth.json when no dedicated
+    # connector credential exists. Set false for an independent grant.
+    bootstrapFromCodexCli: true
+    # displayName: OpenAI Codex (ChatGPT)
+    # streamIdleTimeoutMs: 300000
+
+# To disable the route without uninstalling the package:
+# - id: llm-chatgpt-oauth
+#   disabled: true
