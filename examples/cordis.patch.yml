@@ -1,0 +1,8 @@
+# Add this row to your profile's cordis.patch.yml.
+- insert:
+    - id: llm-chatgpt-oauth
+      name: dsh-llm-chatgpt-oauth
+      config:
+        # When true (default), bootstrap from CODEX_HOME/auth.json if no
+        # dedicated connector credential exists.
+        bootstrapFromCodexCli: true

@@ -1,0 +1,5 @@
+# Optional: make the ChatGPT OAuth route the default for new agents.
+agent-default-model:
+  provider: openai-codex
+  model: gpt-5.4
+  reasoningEffort: high
