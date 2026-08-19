@@ -22,7 +22,7 @@ Custom request headers in the `llm-chatgpt-oauth` settings section are redacted 
 
 ## Reporting a vulnerability
 
-Please report vulnerabilities privately through the repository's GitHub Security Advisory page once the canonical repository is published. Include reproduction steps without credentials, authorization codes, account identifiers, or private filesystem paths.
+Please report vulnerabilities privately through the repository's [GitHub Security Advisory page](https://github.com/zhangxiubo/dsh-llm-chatgpt-oauth/security/advisories/new). Include reproduction steps without credentials, authorization codes, account identifiers, or private filesystem paths.
 
 ## Supported versions
 

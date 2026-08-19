@@ -49,6 +49,14 @@
   ],
   "license": "MIT",
   "author": "Xiubo Zhang <zhangxiubo@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zhangxiubo/dsh-llm-chatgpt-oauth.git"
+  },
+  "homepage": "https://github.com/zhangxiubo/dsh-llm-chatgpt-oauth#readme",
+  "bugs": {
+    "url": "https://github.com/zhangxiubo/dsh-llm-chatgpt-oauth/issues"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"

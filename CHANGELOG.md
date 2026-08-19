@@ -9,8 +9,8 @@ All notable changes to this project will be documented here.
 - Bootstrap from an existing Codex CLI login or create a dedicated device-code credential.
 - Persist refreshed OAuth tokens atomically with mode `0600`.
 - Expose pi-ai's OpenAI Codex model catalog, reasoning metadata, streaming, tools, replay, and attachments through `PiAiAdapter`.
-- Ship as a DSH bundle (`dsh.bundle.patch`) so a tagged GitHub `dsh plugin add` installs and registers the route in one command.
-- Mark the package private and add a failing npm prepublish guard; GitHub tags are the supported distribution channel.
+- Ship as a DSH bundle (`dsh.bundle.patch`) so a GitHub `dsh plugin add` installs and registers the route in one command.
+- Mark the package private and add a failing npm prepublish guard; GitHub releases with SHA-pinned installs are the supported distribution channel.
 - Declare the provider in DSH's configurable-provider directory so the Models settings page shows it as active.
 - Register the `llm-chatgpt-oauth` settings namespace and apply connector option changes live without replacing the active adapter.
 - Refresh adapter metadata atomically on live settings changes and roll back refused registry updates.

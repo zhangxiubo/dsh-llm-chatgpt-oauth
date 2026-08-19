@@ -7,7 +7,7 @@ Only release from a clean, reviewed `main` branch. The connector relies on a pri
 ## Prerequisites
 
 - Node.js `>=22.19.0` and npm `>=10`
-- The canonical GitHub remote and `repository`, `homepage`, and `bugs` package metadata
+- The canonical `zhangxiubo/dsh-llm-chatgpt-oauth` GitHub remote configured as `origin`
 - Permission to push tags and create releases in the GitHub repository
 - A dedicated test OAuth grant for the optional live check
 
@@ -36,14 +36,14 @@ Only release from a clean, reviewed `main` branch. The connector relies on a pri
    RUN_LIVE_CODEX=1 npm run test:live
    ```
 
-5. Inspect the package payload used by Git dependency installers:
+5. Inspect the repository's distributable package payload:
 
    ```bash
    npm pack --dry-run
    npm pack --json
    ```
 
-   Confirm that no credential, local path, test fixture, or environment file is present. The generated tarball is only a local inspection artifact and need not be attached to the GitHub release.
+   Confirm that no credential, local path, test fixture, or environment file is present. The generated tarball is only a local inspection artifact and need not be attached to the GitHub release. Git installs use the committed JavaScript source directly; this package deliberately has no `prepare` build or install-time code execution.
 
 6. Commit the release, create an annotated tag, and push both:
 
@@ -55,18 +55,22 @@ Only release from a clean, reviewed `main` branch. The connector relies on a pri
    git push origin main --follow-tags
    ```
 
-7. Create a GitHub release from the new tag using the GitHub UI, or with GitHub CLI:
+7. Create a GitHub release and put the immutable release commit in its notes:
 
    ```bash
    version=$(node -p "require('./package.json').version")
-   gh release create "v$version" --title "v$version" --notes-from-tag
+   release_commit=$(git rev-list -n 1 "v$version")
+   install="dsh plugin --profile web add 'github:zhangxiubo/dsh-llm-chatgpt-oauth#$release_commit'"
+   notes=$(printf 'Release commit: `%s`\n\nInstall: `%s`' "$release_commit" "$install")
+   gh release create "v$version" --title "v$version" --generate-notes --notes "$notes"
    ```
 
-8. Verify a fresh tagged DSH install (replace `OWNER`):
+8. Verify a fresh immutable DSH install:
 
    ```bash
    version=$(node -p "require('./package.json').version")
-   dsh plugin --profile web add "github:OWNER/dsh-llm-chatgpt-oauth#v$version"
+   release_commit=$(git rev-list -n 1 "v$version")
+   dsh plugin --profile web add "github:zhangxiubo/dsh-llm-chatgpt-oauth#$release_commit"
    ```
 
 Never run the live test in public CI or upload OAuth files as release assets.

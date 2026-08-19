@@ -34,21 +34,27 @@ The connector intentionally extends a private-by-convention `PiAiAdapter.current
 
 ## Install & wire (one command)
 
-Install a tagged GitHub release (replace `OWNER` with the repository owner):
+For an immutable install, use the release commit SHA shown in the GitHub release notes:
 
 ```bash
-dsh plugin --profile web add 'github:OWNER/dsh-llm-chatgpt-oauth#v0.1.0'
+dsh plugin --profile web add 'github:zhangxiubo/dsh-llm-chatgpt-oauth#<release-commit-sha>'
 ```
 
-The connector is a DSH **bundle**, so this command installs the Git dependency and appends its declared `dsh.bundle.patch` to the profile's bundle stack—no manual `cordis.patch.yml` edit. Restart `dsh web` afterwards.
-
-To test the latest `main` branch instead of a release tag:
+A version tag is a more readable alternative:
 
 ```bash
-dsh plugin --profile web add github:OWNER/dsh-llm-chatgpt-oauth
+dsh plugin --profile web add 'github:zhangxiubo/dsh-llm-chatgpt-oauth#v0.1.0'
 ```
 
-The package is marked `private` and includes a failing `prepublishOnly` guard to prevent accidental npm-registry publication; GitHub tags are the supported distribution channel.
+The connector is a DSH **bundle**, so either command installs the Git dependency and appends its declared `dsh.bundle.patch` to the profile's bundle stack—no manual `cordis.patch.yml` edit. Restart `dsh web` afterwards.
+
+The repository ships directly runnable JavaScript and needs no install-time build, `prepare` script, or pnpm `allowBuilds` entry. This follows Harness's [official GitHub plugin-install guidance](https://github.com/deepseek-ai/deepseek-harness/blob/main/docs/user/develop/basic/publish.md#installing-from-github-the-build-script-catch), including its recommendation to pin a commit SHA. To test the latest development branch instead, omit the revision:
+
+```bash
+dsh plugin --profile web add github:zhangxiubo/dsh-llm-chatgpt-oauth
+```
+
+The package is marked `private` and includes a failing `prepublishOnly` guard to prevent accidental npm-registry publication; GitHub releases are the supported distribution channel.
 
 ### Manual fallback
 
@@ -185,7 +191,7 @@ npm pack --dry-run
 
 This project is distributed directly from GitHub rather than the npm registry. `package.json` is intentionally marked `private` and carries a registry-publication denial hook; its package name still identifies the Cordis module when pnpm installs the Git dependency.
 
-Before the first release, add the canonical GitHub `repository`, `homepage`, and `bugs` URLs to `package.json`, replace `OWNER` in the install examples, and configure the Git remote. Then follow [RELEASING.md](RELEASING.md).
+Canonical repository links are declared in `package.json`. Release maintainers should follow [RELEASING.md](RELEASING.md), publish an annotated version tag, and include its immutable commit SHA in the GitHub release notes.
 
 ## Security and limitations
 
